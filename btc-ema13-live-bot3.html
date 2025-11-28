@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BTC EMA 13 Live Trading Bot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #ffffff;
+            color: #1a1a1a;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2563eb;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            font-weight: 700;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #64748b;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .controls {
+            background: #f8fafc;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 14px 32px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        
+        .btn-start {
+            background: #10b981;
+            color: white;
+        }
+        
+        .btn-start:hover {
+            background: #059669;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+        
+        .btn-stop {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .btn-stop:hover {
+            background: #dc2626;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+        
+        .btn-download {
+            background: #2563eb;
+            color: white;
+        }
+        
+        .btn-download:hover {
+            background: #1d4ed8;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .metric-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            text-align: center;
+        }
+        
+        .metric-label {
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 8px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .metric-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+        
+        .metric-value.positive {
+            color: #10b981;
+        }
+        
+        .metric-value.negative {
+            color: #ef4444;
+        }
+        
+        .metric-value.blue {
+            color: #2563eb;
+        }
+        
+        .status {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .status h2 {
+            color: #1a1a1a;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            font-weight: 700;
+        }
+        
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+        
+        .status-item {
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+        
+        .status-label {
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        .status-value {
+            color: #1a1a1a;
+            font-weight: 600;
+            font-size: 18px;
+        }
+        
+        .status-value.live {
+            color: #10b981;
+        }
+        
+        .status-value.stopped {
+            color: #64748b;
+        }
+        
+        .status-value.connected {
+            color: #10b981;
+        }
+        
+        .status-value.disconnected {
+            color: #ef4444;
+        }
+        
+        .trades-table {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            overflow-x: auto;
+        }
+        
+        .trades-table h2 {
+            color: #1a1a1a;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            font-weight: 700;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            background: #f8fafc;
+            padding: 12px 15px;
+            text-align: left;
+            color: #64748b;
+            font-weight: 600;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        
+        tr:hover {
+            background: #f8fafc;
+        }
+        
+        .long {
+            color: #10b981;
+            font-weight: 600;
+        }
+        
+        .short {
+            color: #ef4444;
+            font-weight: 600;
+        }
+        
+        .profit {
+            color: #10b981;
+            font-weight: 600;
+        }
+        
+        .loss {
+            color: #ef4444;
+            font-weight: 600;
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .alert {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .alert.info {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #93c5fd;
+        }
+        
+        .alert.warning {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+        }
+        
+        .alert.success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #6ee7b7;
+        }
+        
+        .alert.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 BTC EMA 13 Trading Bot</h1>
+        <p class="subtitle">Live Trading via Coinbase WebSocket</p>
+        
+        <div id="alertBox" class="alert"></div>
+        
+        <div class="controls">
+            <div class="button-group">
+                <button class="btn-start" onclick="startBot()" id="startBtn">Start Live Trading</button>
+                <button class="btn-stop" onclick="stopBot()" id="stopBtn" disabled>Stop Bot</button>
+                <button class="btn-download" onclick="downloadCSV()">Download Results</button>
+            </div>
+        </div>
+        
+        <div class="metrics">
+            <div class="metric-card">
+                <div class="metric-label">Current BTC Price</div>
+                <div class="metric-value blue" id="currentPrice">$0.00</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">EMA 13</div>
+                <div class="metric-value" id="ema13Value">$0.00</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Total Trades</div>
+                <div class="metric-value" id="totalTrades">0</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Win Rate</div>
+                <div class="metric-value" id="winRate">0%</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Total P&L</div>
+                <div class="metric-value" id="totalPnL">$0.00</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Winning Trades</div>
+                <div class="metric-value positive" id="winningTrades">0</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Losing Trades</div>
+                <div class="metric-value negative" id="losingTrades">0</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Avg Win</div>
+                <div class="metric-value positive" id="avgWin">$0.00</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Avg Loss</div>
+                <div class="metric-value negative" id="avgLoss">$0.00</div>
+            </div>
+        </div>
+        
+        <div class="status">
+            <h2>Live Status</h2>
+            <div class="status-grid">
+                <div class="status-item">
+                    <div class="status-label">WebSocket</div>
+                    <div class="status-value disconnected" id="wsStatus">Disconnected</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">Bot Status</div>
+                    <div class="status-value stopped" id="botStatus">Stopped</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">Hourly Candles</div>
+                    <div class="status-value" id="candlesLoaded">0</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">Current Position</div>
+                    <div class="status-value" id="currentPosition">None</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">Entry Price</div>
+                    <div class="status-value" id="entryPrice">-</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">Current P&L</div>
+                    <div class="status-value" id="currentPnL">$0.00</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">Time in Position</div>
+                    <div class="status-value" id="timeInPosition">-</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="trades-table">
+            <h2>Trade History</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Entry Time</th>
+                        <th>Exit Time</th>
+                        <th>Direction</th>
+                        <th>Entry Price</th>
+                        <th>Exit Price</th>
+                        <th>P&L</th>
+                        <th>Duration</th>
+                        <th>Exit Reason</th>
+                    </tr>
+                </thead>
+                <tbody id="tradesBody">
+                    <tr>
+                        <td colspan="9" style="text-align: center; color: #94a3b8;">No trades yet</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <script>
+        let botRunning = false;
+        let ws = null;
+        let currentPrice = 0;
+        let hourlyCandles = [];
+        let currentHourlyCandle = null;
+        let trades = [];
+        let currentPosition = null;
+        let positionCheckInterval = null;
+        let lastPricePosition = null; // Track if price was above or below EMA
+        let crossoverDetectedTime = null; // When crossover was first detected
+        let crossoverDirection = null; // 'LONG' or 'SHORT'
+        let crossoverMetrics = null; // Track crossover details
+        let allCrossovers = []; // Record all crossovers
+        
+        // Trading parameters
+        const ENTRY_THRESHOLD = 15; // $15 move across EMA
+        const PROFIT_TARGET = 0.55; // $0.55 profit
+        const STOP_LOSS = -6.00; // -$6.00 loss
+        const TIME_STOP_HOURS = 4; // 4 hours max hold
+        const ENTRY_FEE = 0.18;
+        const EXIT_FEE = 0.18;
+        const TOTAL_FEES = ENTRY_FEE + EXIT_FEE;
+        
+        // Show alert
+        function showAlert(message, type = 'info') {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.textContent = message;
+            alertBox.className = `alert ${type} show`;
+            setTimeout(() => {
+                alertBox.classList.remove('show');
+            }, 5000);
+        }
+        
+        // Connect to Coinbase WebSocket (same method as working file)
+        function connectWebSocket() {
+            console.log('🔌 Connecting to Coinbase WebSocket...');
+            
+            ws = new WebSocket('wss://ws-feed.exchange.coinbase.com');
+            
+            ws.onopen = () => {
+                console.log('✅ Connected to Coinbase');
+                document.getElementById('wsStatus').textContent = 'Connected ●';
+                document.getElementById('wsStatus').className = 'status-value connected pulse';
+                showAlert('✅ Connected to Coinbase live BTC feed!', 'success');
+                
+                // Subscribe to BTC-USD ticker
+                const subscribeMsg = {
+                    type: 'subscribe',
+                    product_ids: ['BTC-USD'],
+                    channels: ['ticker']
+                };
+                
+                ws.send(JSON.stringify(subscribeMsg));
+                console.log('📡 Subscribed to BTC-USD ticker');
+            };
+            
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                
+                if (data.type === 'ticker' && data.product_id === 'BTC-USD') {
+                    const price = parseFloat(data.price);
+                    
+                    if (price && price > 0) {
+                        currentPrice = price;
+                        document.getElementById('currentPrice').textContent = `$${currentPrice.toFixed(2)}`;
+                        
+                        // Update current hourly candle
+                        updateCurrentCandle(currentPrice, Date.now());
+                    }
+                }
+            };
+            
+            ws.onerror = (error) => {
+                console.error('❌ WebSocket error:', error);
+                showAlert('⚠️ WebSocket connection error', 'warning');
+            };
+            
+            ws.onclose = () => {
+                console.log('WebSocket disconnected');
+                document.getElementById('wsStatus').textContent = 'Disconnected';
+                document.getElementById('wsStatus').className = 'status-value disconnected';
+                
+                // Reconnect after 5 seconds if bot is running
+                if (botRunning) {
+                    showAlert('Reconnecting...', 'info');
+                    setTimeout(connectWebSocket, 5000);
+                }
+            };
+        }
+        
+        // Fetch historical hourly candles from Coinbase
+        async function fetchHistoricalCandles() {
+            try {
+                // Coinbase Pro API for hourly candles
+                const response = await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600');
+                const data = await response.json();
+                
+                if (!Array.isArray(data) || data.length === 0) {
+                    throw new Error('No data received from Coinbase');
+                }
+                
+                // Format: [timestamp, low, high, open, close, volume]
+                hourlyCandles = data.map(candle => ({
+                    timestamp: candle[0] * 1000, // Convert to milliseconds
+                    open: candle[3],
+                    high: candle[2],
+                    low: candle[1],
+                    close: candle[4],
+                    volume: candle[5]
+                })).reverse(); // Reverse to get chronological order
+                
+                // Remove the most recent incomplete candle
+                if (hourlyCandles.length > 0) {
+                    hourlyCandles.pop();
+                }
+                
+                console.log(`✅ Loaded ${hourlyCandles.length} hourly candles from Coinbase`);
+                document.getElementById('candlesLoaded').textContent = hourlyCandles.length;
+                
+                // Calculate and display initial EMA
+                if (hourlyCandles.length >= 13) {
+                    const ema13 = calculateEMA(hourlyCandles, 13);
+                    const currentEMA = ema13[ema13.length - 1];
+                    document.getElementById('ema13Value').textContent = `$${currentEMA.toFixed(2)}`;
+                }
+                
+                return hourlyCandles.length >= 13;
+            } catch (error) {
+                console.error('Error fetching historical candles:', error);
+                showAlert('⚠️ Error fetching historical data from Coinbase', 'warning');
+                return false;
+            }
+        }
+        
+        // Update current hourly candle with live price
+        function updateCurrentCandle(price, timestamp) {
+            const hourTimestamp = Math.floor(timestamp / (1000 * 60 * 60)) * (1000 * 60 * 60);
+            
+            if (!currentHourlyCandle || currentHourlyCandle.timestamp !== hourTimestamp) {
+                // New hour started
+                if (currentHourlyCandle) {
+                    // Add completed candle to history
+                    hourlyCandles.push(currentHourlyCandle);
+                    document.getElementById('candlesLoaded').textContent = hourlyCandles.length;
+                    
+                    console.log('✅ New hourly candle completed:', currentHourlyCandle);
+                }
+                
+                // Start new candle
+                currentHourlyCandle = {
+                    timestamp: hourTimestamp,
+                    open: price,
+                    high: price,
+                    low: price,
+                    close: price,
+                    volume: 0
+                };
+            } else {
+                // Update current candle
+                currentHourlyCandle.high = Math.max(currentHourlyCandle.high, price);
+                currentHourlyCandle.low = Math.min(currentHourlyCandle.low, price);
+                currentHourlyCandle.close = price;
+            }
+            
+            // Check for entry signal in REAL-TIME (not just when hour completes)
+            if (botRunning && !currentPosition) {
+                checkEntrySignalRealTime(price);
+            }
+        }
+        
+        // Calculate EMA (including current live candle like Coinbase)
+        function calculateEMA(data, period) {
+            if (data.length < period) return [];
+            
+            const k = 2 / (period + 1);
+            let ema = [];
+            
+            // First EMA is SMA
+            let sum = 0;
+            for (let i = 0; i < period; i++) {
+                sum += data[i].close;
+            }
+            ema[period - 1] = sum / period;
+            
+            // Calculate rest of EMA
+            for (let i = period; i < data.length; i++) {
+                ema[i] = (data[i].close - ema[i - 1]) * k + ema[i - 1];
+            }
+            
+            return ema;
+        }
+        
+        // Get current EMA including live price (Coinbase method)
+        function getCurrentEMA() {
+            if (hourlyCandles.length < 13) return null;
+            
+            // Create a temporary array with completed candles + current live candle
+            const candlesWithLive = [...hourlyCandles];
+            
+            // Add current live candle if it exists
+            if (currentHourlyCandle) {
+                candlesWithLive.push({...currentHourlyCandle});
+            }
+            
+            // Calculate EMA on full dataset (like Coinbase)
+            const ema13 = calculateEMA(candlesWithLive, 13);
+            return ema13[ema13.length - 1];
+        }
+        
+        // Calculate P&L
+        function calculatePnL(direction, entryPrice, currentPrice) {
+            let priceDiff = direction === 'LONG' ? (currentPrice - entryPrice) : (entryPrice - currentPrice);
+            let grossPnL = priceDiff * 0.01; // Each dollar move = $0.01
+            let netPnL = grossPnL - TOTAL_FEES;
+            return netPnL;
+        }
+        
+        // Check for entry signal in REAL-TIME with live EMA (Coinbase method)
+        function checkEntrySignalRealTime(currentPrice) {
+            if (hourlyCandles.length < 13) {
+                return;
+            }
+            
+            // Get current EMA including live candle (updates in real-time like Coinbase)
+            const currentEMA = getCurrentEMA();
+            
+            // Update EMA display
+            document.getElementById('ema13Value').textContent = `$${currentEMA.toFixed(2)}`;
+            
+            if (!currentEMA) return;
+            
+            const now = Date.now();
+            
+            // Determine current position relative to EMA
+            const isAboveEMA = currentPrice > currentEMA;
+            const distanceFromEMA = Math.abs(currentPrice - currentEMA);
+            
+            // Check if price crossed EMA
+            if (lastPricePosition !== null) {
+                const lastWasAbove = lastPricePosition === 'ABOVE';
+                const crossedUp = !lastWasAbove && isAboveEMA;
+                const crossedDown = lastWasAbove && !isAboveEMA;
+                
+                // NEW CROSSOVER DETECTED
+                if (crossedUp || crossedDown) {
+                    // Save previous crossover if it exists
+                    if (crossoverMetrics) {
+                        const finalMetrics = {
+                            ...crossoverMetrics,
+                            endTime: now,
+                            duration: (now - crossoverMetrics.crossTime) / 1000, // seconds
+                            completed: false,
+                            reason: 'Price crossed back before entry'
+                        };
+                        allCrossovers.push(finalMetrics);
+                        console.log('📊 Crossover ended (crossed back):', finalMetrics);
+                    }
+                    
+                    // Start tracking new crossover
+                    crossoverDetectedTime = now;
+                    crossoverDirection = crossedUp ? 'LONG' : 'SHORT';
+                    
+                    crossoverMetrics = {
+                        crossTime: now,
+                        crossTimeFormatted: new Date(now).toLocaleTimeString(),
+                        direction: crossoverDirection,
+                        priceAtCross: currentPrice,
+                        emaAtCross: currentEMA,
+                        distanceAtCross: distanceFromEMA,
+                        peakDistance: distanceFromEMA,
+                        timeToSustained: null,
+                        sustainedAchieved: false
+                    };
+                    
+                    console.log(`🔔 CROSSOVER DETECTED at ${crossoverMetrics.crossTimeFormatted}!`);
+                    console.log(`   Direction: ${crossoverDirection}`);
+                    console.log(`   Price: $${currentPrice.toFixed(2)}`);
+                    console.log(`   EMA: $${currentEMA.toFixed(2)}`);
+                    console.log(`   Distance: $${distanceFromEMA.toFixed(2)}`);
+                    console.log(`   Starting 1-second timer...`);
+                }
+            }
+            
+            // If we have a pending crossover, track it
+            if (crossoverMetrics && crossoverDirection) {
+                const timeElapsed = now - crossoverDetectedTime;
+                const expectedDirection = crossoverDirection === 'LONG' ? isAboveEMA : !isAboveEMA;
+                
+                // Update peak distance
+                if (distanceFromEMA > crossoverMetrics.peakDistance) {
+                    crossoverMetrics.peakDistance = distanceFromEMA;
+                }
+                
+                // Check if price is still on the correct side of EMA
+                if (!expectedDirection) {
+                    // Price crossed back - save metrics and cancel entry
+                    crossoverMetrics.endTime = now;
+                    crossoverMetrics.duration = (now - crossoverMetrics.crossTime) / 1000;
+                    crossoverMetrics.completed = false;
+                    crossoverMetrics.reason = 'Price crossed back before entry';
+                    
+                    allCrossovers.push({...crossoverMetrics});
+                    console.log(`❌ Crossover cancelled - price moved back across EMA after ${crossoverMetrics.duration.toFixed(2)}s`);
+                    console.log(`   Peak distance reached: $${crossoverMetrics.peakDistance.toFixed(2)}`);
+                    
+                    crossoverDetectedTime = null;
+                    crossoverDirection = null;
+                    crossoverMetrics = null;
+                } else if (distanceFromEMA >= ENTRY_THRESHOLD) {
+                    // Distance is good
+                    if (!crossoverMetrics.sustainedAchieved) {
+                        crossoverMetrics.sustainedAchieved = true;
+                        crossoverMetrics.timeToSustained = timeElapsed / 1000;
+                        console.log(`✅ $15+ SUSTAINED DISTANCE ACHIEVED! Time: ${crossoverMetrics.timeToSustained.toFixed(2)}s`);
+                    }
+                    
+                    // Check if 1 second has passed
+                    if (timeElapsed >= 1000) {
+                        // ENTRY CONFIRMED!
+                        crossoverMetrics.endTime = now;
+                        crossoverMetrics.duration = (now - crossoverMetrics.crossTime) / 1000;
+                        crossoverMetrics.completed = true;
+                        crossoverMetrics.reason = 'Entry triggered';
+                        crossoverMetrics.entryPrice = currentPrice;
+                        
+                        allCrossovers.push({...crossoverMetrics});
+                        
+                        console.log(`🚀 SUSTAINED MOVE CONFIRMED - ENTERING ${crossoverDirection}!`);
+                        console.log(`   Cross time: ${crossoverMetrics.crossTimeFormatted}`);
+                        console.log(`   Duration: ${crossoverMetrics.duration.toFixed(2)}s`);
+                        console.log(`   Distance: $${distanceFromEMA.toFixed(2)}`);
+                        console.log(`   Peak distance: $${crossoverMetrics.peakDistance.toFixed(2)}`);
+                        console.log(`   Time to $15+: ${crossoverMetrics.timeToSustained.toFixed(2)}s`);
+                        
+                        enterPosition(crossoverDirection, currentEMA);
+                        
+                        // Reset crossover tracking
+                        crossoverDetectedTime = null;
+                        crossoverDirection = null;
+                        crossoverMetrics = null;
+                    } else {
+                        console.log(`⏳ Sustained at $${distanceFromEMA.toFixed(2)} | Elapsed: ${(timeElapsed/1000).toFixed(2)}s | Peak: $${crossoverMetrics.peakDistance.toFixed(2)}`);
+                    }
+                } else {
+                    // Still waiting for $15 distance
+                    console.log(`⏳ Distance: $${distanceFromEMA.toFixed(2)} (need $${ENTRY_THRESHOLD}) | Elapsed: ${(timeElapsed/1000).toFixed(2)}s | Peak: $${crossoverMetrics.peakDistance.toFixed(2)}`);
+                }
+            }
+            
+            // Update last position
+            lastPricePosition = isAboveEMA ? 'ABOVE' : 'BELOW';
+        }
+        
+        // OLD function - keep for reference but not used anymore
+        function checkEntrySignal() {
+            if (hourlyCandles.length < 14) {
+                console.log('Not enough candles for entry signal');
+                return;
+            }
+            
+            const currentBar = hourlyCandles[hourlyCandles.length - 1];
+            const previousBar = hourlyCandles[hourlyCandles.length - 2];
+            
+            const ema13 = calculateEMA(hourlyCandles, 13);
+            const currentEMA = ema13[ema13.length - 1];
+            const previousEMA = ema13[ema13.length - 2];
+            
+            // Update EMA display
+            document.getElementById('ema13Value').textContent = `$${currentEMA.toFixed(2)}`;
+            
+            if (!currentEMA || !previousEMA) return;
+            
+            const previousPrice = previousBar.close;
+            const currentClose = currentBar.close;
+            
+            console.log(`Checking signal - Prev: $${previousPrice.toFixed(2)}, Current: $${currentClose.toFixed(2)}, Prev EMA: $${previousEMA.toFixed(2)}, Current EMA: $${currentEMA.toFixed(2)}`);
+            
+            // Bullish crossover
+            if (previousPrice < previousEMA && currentClose > currentEMA) {
+                const crossoverAmount = currentClose - currentEMA;
+                console.log(`🟢 Bullish crossover detected! Amount: $${crossoverAmount.toFixed(2)}`);
+                if (crossoverAmount >= ENTRY_THRESHOLD) {
+                    enterPosition('LONG', currentEMA);
+                }
+            }
+            
+            // Bearish crossover
+            if (previousPrice > previousEMA && currentClose < currentEMA) {
+                const crossoverAmount = currentEMA - currentClose;
+                console.log(`🔴 Bearish crossover detected! Amount: $${crossoverAmount.toFixed(2)}`);
+                if (crossoverAmount >= ENTRY_THRESHOLD) {
+                    enterPosition('SHORT', currentEMA);
+                }
+            }
+        }
+        
+        // Enter position
+        function enterPosition(direction, ema) {
+            currentPosition = {
+                direction: direction,
+                entryPrice: currentPrice,
+                entryTime: new Date(),
+                entryEMA: ema
+            };
+            
+            // Reset crossover tracking
+            crossoverDetectedTime = null;
+            crossoverDirection = null;
+            
+            console.log(`🚀 Entered ${direction} position at $${currentPrice.toFixed(2)}`);
+            showAlert(`🚀 Entered ${direction} position at $${currentPrice.toFixed(2)}`, 'success');
+            updateStatus();
+        }
+        
+        // Exit position
+        function exitPosition(reason) {
+            const exitTime = new Date();
+            const duration = (exitTime - currentPosition.entryTime) / (1000 * 60); // minutes
+            const pnl = calculatePnL(currentPosition.direction, currentPosition.entryPrice, currentPrice);
+            
+            const trade = {
+                entryTime: currentPosition.entryTime,
+                exitTime: exitTime,
+                direction: currentPosition.direction,
+                entryPrice: currentPosition.entryPrice,
+                exitPrice: currentPrice,
+                pnl: pnl,
+                duration: duration,
+                exitReason: reason
+            };
+            
+            trades.push(trade);
+            console.log(`🏁 Exited ${currentPosition.direction} position: ${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)} (${reason})`);
+            showAlert(`🏁 Exited ${currentPosition.direction} position: ${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)} (${reason})`, pnl >= 0 ? 'success' : 'warning');
+            
+            currentPosition = null;
+            
+            updateTradesTable();
+            updateMetrics();
+            updateStatus();
+        }
+        
+        // Check exit conditions
+        function checkExitConditions() {
+            if (!currentPosition || !currentPrice) return;
+            
+            const currentTime = new Date();
+            const timeInPosition = (currentTime - currentPosition.entryTime) / (1000 * 60 * 60); // hours
+            const currentPnL = calculatePnL(currentPosition.direction, currentPosition.entryPrice, currentPrice);
+            
+            // Check profit target
+            if (currentPnL >= PROFIT_TARGET) {
+                exitPosition('Profit Target');
+                return;
+            }
+            
+            // Check stop loss
+            if (currentPnL <= STOP_LOSS) {
+                exitPosition('Stop Loss');
+                return;
+            }
+            
+            // Check time stop
+            if (timeInPosition >= TIME_STOP_HOURS) {
+                exitPosition('Time Stop (4 hours)');
+                return;
+            }
+            
+            // Update display
+            updateStatus();
+        }
+        
+        // Update status display
+        function updateStatus() {
+            const botStatusEl = document.getElementById('botStatus');
+            botStatusEl.textContent = botRunning ? 'Live ●' : 'Stopped';
+            botStatusEl.className = botRunning ? 'status-value live pulse' : 'status-value stopped';
+            
+            if (currentPosition && currentPrice) {
+                document.getElementById('currentPosition').textContent = currentPosition.direction;
+                document.getElementById('currentPosition').className = currentPosition.direction === 'LONG' ? 'status-value long' : 'status-value short';
+                document.getElementById('entryPrice').textContent = `$${currentPosition.entryPrice.toFixed(2)}`;
+                
+                const currentPnL = calculatePnL(currentPosition.direction, currentPosition.entryPrice, currentPrice);
+                const pnlEl = document.getElementById('currentPnL');
+                pnlEl.textContent = `${currentPnL >= 0 ? '+' : ''}$${currentPnL.toFixed(2)}`;
+                pnlEl.className = currentPnL >= 0 ? 'status-value profit' : 'status-value loss';
+                
+                const timeInPosition = (new Date() - currentPosition.entryTime) / (1000 * 60);
+                const hours = Math.floor(timeInPosition / 60);
+                const minutes = Math.floor(timeInPosition % 60);
+                document.getElementById('timeInPosition').textContent = hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+            } else {
+                document.getElementById('currentPosition').textContent = 'None';
+                document.getElementById('currentPosition').className = 'status-value';
+                document.getElementById('entryPrice').textContent = '-';
+                document.getElementById('currentPnL').textContent = '$0.00';
+                document.getElementById('currentPnL').className = 'status-value';
+                document.getElementById('timeInPosition').textContent = '-';
+            }
+        }
+        
+        // Update trades table
+        function updateTradesTable() {
+            const tbody = document.getElementById('tradesBody');
+            if (trades.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: #94a3b8;">No trades yet</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = trades.map((trade, index) => `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>${trade.entryTime.toLocaleString()}</td>
+                    <td>${trade.exitTime.toLocaleString()}</td>
+                    <td class="${trade.direction.toLowerCase()}">${trade.direction}</td>
+                    <td>$${trade.entryPrice.toFixed(2)}</td>
+                    <td>$${trade.exitPrice.toFixed(2)}</td>
+                    <td class="${trade.pnl >= 0 ? 'profit' : 'loss'}">${trade.pnl >= 0 ? '+' : ''}$${trade.pnl.toFixed(2)}</td>
+                    <td>${Math.floor(trade.duration)}m</td>
+                    <td>${trade.exitReason}</td>
+                </tr>
+            `).reverse().join('');
+        }
+        
+        // Update metrics
+        function updateMetrics() {
+            const winningTrades = trades.filter(t => t.pnl > 0);
+            const losingTrades = trades.filter(t => t.pnl <= 0);
+            const totalPnL = trades.reduce((sum, t) => sum + t.pnl, 0);
+            
+            document.getElementById('totalTrades').textContent = trades.length;
+            document.getElementById('winningTrades').textContent = winningTrades.length;
+            document.getElementById('losingTrades').textContent = losingTrades.length;
+            
+            const winRate = trades.length > 0 ? (winningTrades.length / trades.length * 100).toFixed(1) : 0;
+            document.getElementById('winRate').textContent = `${winRate}%`;
+            
+            const pnlEl = document.getElementById('totalPnL');
+            pnlEl.textContent = `${totalPnL >= 0 ? '+' : ''}$${totalPnL.toFixed(2)}`;
+            pnlEl.className = totalPnL >= 0 ? 'metric-value positive' : 'metric-value negative';
+            
+            const avgWin = winningTrades.length > 0 ? 
+                winningTrades.reduce((sum, t) => sum + t.pnl, 0) / winningTrades.length : 0;
+            document.getElementById('avgWin').textContent = `+$${avgWin.toFixed(2)}`;
+            
+            const avgLoss = losingTrades.length > 0 ? 
+                losingTrades.reduce((sum, t) => sum + t.pnl, 0) / losingTrades.length : 0;
+            document.getElementById('avgLoss').textContent = `$${avgLoss.toFixed(2)}`;
+        }
+        
+        // Start bot
+        async function startBot() {
+            if (botRunning) {
+                showAlert('Bot is already running!', 'warning');
+                return;
+            }
+            
+            showAlert('🤖 Starting bot... Fetching historical candles...', 'info');
+            
+            // Fetch historical data (at least 13 candles)
+            const success = await fetchHistoricalCandles();
+            if (!success) {
+                showAlert('⚠️ Failed to fetch enough historical data. Need at least 13 hourly candles.', 'warning');
+                return;
+            }
+            
+            // Connect to WebSocket
+            connectWebSocket();
+            
+            botRunning = true;
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            
+            // Check exit conditions every 10 seconds
+            positionCheckInterval = setInterval(checkExitConditions, 10000);
+            
+            updateStatus();
+            showAlert('✅ Bot is now live! Monitoring BTC with EMA 13...', 'success');
+        }
+        
+        // Stop bot
+        function stopBot() {
+            botRunning = false;
+            
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+            
+            if (positionCheckInterval) {
+                clearInterval(positionCheckInterval);
+                positionCheckInterval = null;
+            }
+            
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            
+            updateStatus();
+            showAlert('⏸️ Bot stopped.', 'warning');
+        }
+        
+        // Download CSV
+        function downloadCSV() {
+            if (trades.length === 0 && allCrossovers.length === 0) {
+                showAlert('No trades or crossovers to download!', 'warning');
+                return;
+            }
+            
+            let csv = '';
+            
+            // Trades CSV
+            if (trades.length > 0) {
+                csv += 'TRADES\n';
+                csv += 'Trade #,Entry Time,Exit Time,Direction,Entry Price,Exit Price,P&L,Duration (min),Exit Reason\n';
+                
+                trades.forEach((trade, index) => {
+                    csv += `${index + 1},${trade.entryTime.toISOString()},${trade.exitTime.toISOString()},${trade.direction},${trade.entryPrice.toFixed(2)},${trade.exitPrice.toFixed(2)},${trade.pnl.toFixed(2)},${Math.floor(trade.duration)},${trade.exitReason}\n`;
+                });
+                
+                // Add summary
+                const winningTrades = trades.filter(t => t.pnl > 0);
+                const losingTrades = trades.filter(t => t.pnl <= 0);
+                const totalPnL = trades.reduce((sum, t) => sum + t.pnl, 0);
+                const winRate = (winningTrades.length / trades.length * 100).toFixed(1);
+                
+                csv += '\nSummary\n';
+                csv += `Total Trades,${trades.length}\n`;
+                csv += `Winning Trades,${winningTrades.length}\n`;
+                csv += `Losing Trades,${losingTrades.length}\n`;
+                csv += `Win Rate,${winRate}%\n`;
+                csv += `Total P&L,$${totalPnL.toFixed(2)}\n`;
+                csv += '\n\n';
+            }
+            
+            // Crossovers CSV
+            if (allCrossovers.length > 0) {
+                csv += 'CROSSOVER METRICS\n';
+                csv += 'Cross Time,Direction,Price at Cross,EMA at Cross,Distance at Cross,Peak Distance,Time to $15+ (s),Duration (s),Sustained Achieved,Completed,Reason,Entry Price\n';
+                
+                allCrossovers.forEach(cross => {
+                    csv += `${cross.crossTimeFormatted},${cross.direction},${cross.priceAtCross.toFixed(2)},${cross.emaAtCross.toFixed(2)},${cross.distanceAtCross.toFixed(2)},${cross.peakDistance.toFixed(2)},${cross.timeToSustained ? cross.timeToSustained.toFixed(2) : 'N/A'},${cross.duration ? cross.duration.toFixed(2) : 'N/A'},${cross.sustainedAchieved ? 'Yes' : 'No'},${cross.completed ? 'Yes' : 'No'},${cross.reason},${cross.entryPrice ? cross.entryPrice.toFixed(2) : 'N/A'}\n`;
+                });
+            }
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `btc-ema13-detailed-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            
+            showAlert(`📥 Downloaded ${trades.length} trades and ${allCrossovers.length} crossover metrics!`, 'success');
+        }
+    </script>
+</body>
+</html>
